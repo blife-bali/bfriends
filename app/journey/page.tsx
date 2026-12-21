@@ -4,7 +4,7 @@ import JourneyFlow from "./JourneyFlow";
 import styles from "./CustomerJourney.module.css";
 import { getPageSeo, getProcessSteps, getJourneySection, resolvePageHeader } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo("customer-journey");

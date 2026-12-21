@@ -1,13 +1,19 @@
-import postgres from 'postgres';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { revalidateSite } from '@/lib/revalidate';
 
 // Database access for the BFriends CMS.
 //
 // The CMS tables (bfriends_*) used to live in MySQL and every query in the app
 // is written for mysql2: `pool.execute(sql, params)` returning `[rows]`, `?`
 // placeholders, `insertId` / `affectedRows`, and `pool.getConnection()` for
-// transactions. They now live in Supabase Postgres. This module keeps that
-// mysql2-shaped API on top of postgres.js so the ~230 queries keep working
-// unchanged; it translates the few MySQL-isms they use.
+// transactions. They now live in Supabase Postgres.
+//
+// Vercel functions do not hold database connections: each statement goes over
+// HTTPS to the `bfriends_exec` Postgres function (see
+// supabase/migrations/20261221010000_bfriends_exec.sql) through supabase-js,
+// the same way BLive and BNesta talk to Supabase. This module keeps the
+// mysql2-shaped API so the ~230 queries keep working unchanged, translates the
+// few MySQL-isms they use, and quotes parameters before sending.
 
 /** Database row; columns depend on the query. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- CMS selects vary by table
@@ -39,38 +45,13 @@ export function mysqlErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __bfriendsPg: postgres.Sql | undefined;
-}
-
-function connect(): postgres.Sql {
-  const url = process.env.DATABASE_URL?.trim();
-  if (!url) throw new Error('DATABASE_URL must be set');
-  return postgres(url, {
-    // Supabase's transaction pooler does not support prepared statements.
-    prepare: false,
-    // A few connections per serverless instance; the pooler does the rest.
-    max: Number(process.env.DB_POOL_MAX) || 3,
-    idle_timeout: 20,
-    connect_timeout: 15,
-    // mysql2 returned COUNT(*) and other 64-bit integers as numbers.
-    types: {
-      bigint: {
-        to: 20,
-        from: [20],
-        serialize: (x: number | bigint) => x.toString(),
-        parse: (x: string) => Number(x),
-      },
-    },
-  });
-}
-
-let client: postgres.Sql | undefined = globalThis.__bfriendsPg;
-function sql(): postgres.Sql {
+let client: SupabaseClient | undefined;
+function supabase(): SupabaseClient {
   if (!client) {
-    client = connect();
-    if (process.env.NODE_ENV !== 'production') globalThis.__bfriendsPg = client;
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim();
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    if (!url || !key) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+    client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   }
   return client;
 }
@@ -80,8 +61,31 @@ function sql(): postgres.Sql {
 // EXISTS ... AUTO_INCREMENT") is skipped.
 const RUNTIME_DDL = /^\s*(ALTER\s+TABLE|CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS)\b/i;
 
-/** Turn a mysql2 statement into Postgres: `?` -> $n, backticks -> double quotes. */
-export function toPostgres(query: string): string {
+/** A parameter as a Postgres literal. Strings use standard SQL quoting. */
+export function toLiteral(v: unknown): string {
+  if (v === undefined || v === null) return 'NULL';
+  // mysql2 turned true/false into 1/0; the 0/1 flag columns stayed smallint.
+  if (v === true) return '1';
+  if (v === false) return '0';
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return 'NULL';
+    // Parenthesised so "a-?" never becomes the comment "a--1".
+    return v < 0 ? `(${v})` : String(v);
+  }
+  if (typeof v === 'bigint') return v < BigInt(0) ? `(${v})` : v.toString();
+  let text: string;
+  if (v instanceof Date) text = v.toISOString();
+  // Plain objects and arrays were serialised as JSON.
+  else if (typeof v === 'object') text = JSON.stringify(v);
+  else text = String(v);
+  return `'${text.replace(/\u0000/g, '').replace(/'/g, "''")}'`;
+}
+
+/**
+ * Turn a mysql2 statement into Postgres: `?` -> quoted parameter, backticks ->
+ * double quotes. Question marks inside quoted strings are left alone.
+ */
+export function toPostgres(query: string, params: unknown[] = []): string {
   let out = '';
   let n = 0;
   let quote: string | null = null;
@@ -96,42 +100,45 @@ export function toPostgres(query: string): string {
     }
     if (c === "'") { quote = c; out += c; continue; }
     if (c === '`') { out += '"'; continue; }
-    if (c === '?') { out += `$${++n}`; continue; }
+    if (c === '?') { out += toLiteral(params[n++]); continue; }
     out += c;
   }
-  if (/^\s*INSERT\b/i.test(out) && !/\bRETURNING\b/i.test(out)) {
-    out = `${out.replace(/;\s*$/, '')} RETURNING id`;
-  }
+  out = out.trim().replace(/;+\s*$/, '');
+  if (/^INSERT\b/i.test(out) && !/\bRETURNING\b/i.test(out)) out += ' RETURNING id';
   return out;
 }
 
-// mysql2 turned true/false into 1/0; the 0/1 flag columns stayed smallint.
-// Plain objects and arrays were serialised as JSON.
-function toParam(v: unknown): postgres.ParameterOrJSON<never> {
-  if (v === undefined) return null as never;
-  if (v === true) return 1 as never;
-  if (v === false) return 0 as never;
-  if (v !== null && typeof v === 'object' && !(v instanceof Date) && !(v instanceof Uint8Array)) {
-    return JSON.stringify(v) as never;
+type ExecResult = { rows: DbRow[]; count: number };
+
+async function exec(text: string): Promise<ExecResult> {
+  const { data, error } = await supabase().rpc('bfriends_exec', { query: text });
+  if (error) {
+    throw Object.assign(new Error(error.message), { code: error.code, details: error.details });
   }
-  return v as never;
+  return data as ExecResult;
 }
 
-type Runner = Pick<postgres.Sql, 'unsafe'>;
+const WRITE = /^(INSERT|UPDATE|DELETE)\b/i;
 
-async function run(runner: Runner, query: string, params: unknown[] = []): Promise<[DbRow, undefined]> {
+async function run(query: string, params: unknown[] = [], inserted?: Inserted[]): Promise<[DbRow, undefined]> {
   if (RUNTIME_DDL.test(query)) return [{ insertId: 0, affectedRows: 0 }, undefined];
-  const text = toPostgres(query);
-  const result = await runner.unsafe(text, params.map(toParam));
-  if (/^\s*(INSERT|UPDATE|DELETE)\b/i.test(text)) {
-    const header: ResultSetHeader = {
-      insertId: /^\s*INSERT\b/i.test(text) ? Number(result[0]?.id ?? 0) : 0,
-      affectedRows: result.count,
-    };
+  const text = toPostgres(query, params);
+  const result = await exec(text);
+  if (WRITE.test(text)) {
+    const isInsert = /^INSERT\b/i.test(text);
+    const insertId = isInsert ? Number(result.rows[0]?.id ?? 0) : 0;
+    if (isInsert && inserted && insertId) {
+      const table = /^INSERT\s+INTO\s+("?[\w.]+"?)/i.exec(text)?.[1];
+      if (table) inserted.push({ table, id: insertId });
+    }
+    revalidateSite();
+    const header: ResultSetHeader = { insertId, affectedRows: result.count };
     return [header, undefined];
   }
-  return [Array.from(result), undefined];
+  return [result.rows, undefined];
 }
+
+type Inserted = { table: string; id: number };
 
 export interface PoolConnection {
   execute(query: string, params?: unknown[]): Promise<[DbRow, undefined]>;
@@ -142,21 +149,36 @@ export interface PoolConnection {
   release(): void;
 }
 
+/**
+ * A "connection" for the code that used MySQL transactions (program create /
+ * update, seed). Statements run one by one over the API, so they are not
+ * atomic: rollback() deletes the rows this connection inserted, newest first.
+ * Rows it updated or deleted are not restored.
+ */
 async function getConnection(): Promise<PoolConnection> {
-  const reserved = await sql().reserve();
+  let inserted: Inserted[] = [];
   return {
-    execute: (q, p) => run(reserved, q, p),
-    query: (q, p) => run(reserved, q, p),
-    beginTransaction: async () => { await reserved.unsafe('begin'); },
-    commit: async () => { await reserved.unsafe('commit'); },
-    rollback: async () => { await reserved.unsafe('rollback'); },
-    release: () => reserved.release(),
+    execute: (q, p) => run(q, p, inserted),
+    query: (q, p) => run(q, p, inserted),
+    beginTransaction: async () => { inserted = []; },
+    commit: async () => { inserted = []; },
+    rollback: async () => {
+      for (const row of inserted.reverse()) {
+        try {
+          await exec(`DELETE FROM ${row.table} WHERE id = ${row.id}`);
+        } catch (error) {
+          console.error(`Rollback could not delete ${row.table} id ${row.id}:`, error);
+        }
+      }
+      inserted = [];
+    },
+    release: () => {},
   };
 }
 
 const pool = {
-  execute: (query: string, params?: unknown[]) => run(sql(), query, params),
-  query: (query: string, params?: unknown[]) => run(sql(), query, params),
+  execute: (query: string, params?: unknown[]) => run(query, params),
+  query: (query: string, params?: unknown[]) => run(query, params),
   getConnection,
 };
 

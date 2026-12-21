@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getPublicProgramBySlug, getPublicPrograms, getPublicProgramSlugs } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 import PageHeader from "@/components/PageHeader/PageHeader";
 import ProgramContent from "./ProgramContent";
 

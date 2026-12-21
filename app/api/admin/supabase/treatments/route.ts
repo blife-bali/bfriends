@@ -9,6 +9,7 @@ import {
   type TreatmentRow,
 } from '@/lib/supabase-bfriends-tables';
 import type { TreatmentSpecGroup } from '@/mock/treatments';
+import { revalidateSite } from '@/lib/revalidate';
 
 function supabaseOrError() {
   const supabase = getSupabaseAdmin();
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save specs' }, { status: 500 });
   }
 
+  revalidateSite();
   return NextResponse.json(
     { ...data, spec_groups: specGroups, cta: ctaFromRow(data as TreatmentRow) },
     { status: 201 }

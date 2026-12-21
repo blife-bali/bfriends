@@ -11,6 +11,7 @@ import {
   replaceContactPlatforms,
   replaceSpecGroups,
 } from '@/lib/supabase-bfriends-tables';
+import { revalidateSite } from '@/lib/revalidate';
 
 const DEFAULT_ABOUT_INTRO = {
   id: 1,
@@ -180,6 +181,7 @@ export async function POST() {
     await supabase.from('bfriends_about_pillars').upsert(DEFAULT_ABOUT_PILLARS);
     results.push(`${DEFAULT_ABOUT_PILLARS.length} about pillars`);
 
+    revalidateSite();
     return NextResponse.json({ success: true, seeded: results });
   } catch (error) {
     console.error('Supabase seed error:', error);

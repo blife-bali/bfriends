@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { getSupabaseAdmin } from '@/lib/supabase/client';
+import { revalidateSite } from '@/lib/revalidate';
 
 function supabaseOrError() {
   const supabase = getSupabaseAdmin();
@@ -64,5 +65,6 @@ export async function PUT(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  revalidateSite();
   return NextResponse.json({ success: true });
 }

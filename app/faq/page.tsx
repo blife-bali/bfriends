@@ -4,7 +4,7 @@ import FAQItem from "./faq-item";
 import styles from "./page.module.css";
 import { getFaqs } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

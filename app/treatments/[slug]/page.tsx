@@ -7,7 +7,7 @@ import { Section as SpecsSection } from "./specs";
 import { Section as CtaSection } from "./cta";
 import { Section as PolicySection, TREATMENT_POLICY_BY_SLUG } from "./policy";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const slugs = await getTreatmentSlugs();

@@ -24,7 +24,7 @@ import {
 import SiteLocation from "@/components/SiteLocation/SiteLocation";
 import SiteNewsletterCta from "@/components/SiteNewsletterCta/SiteNewsletterCta";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo("home");

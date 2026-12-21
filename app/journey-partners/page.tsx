@@ -4,7 +4,7 @@ import JourneyPartners from "./JourneyPartners";
 import styles from "./JourneyPartners.module.css";
 import { getJourneyPartnersPage } from "@/lib/supabase-content";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getJourneyPartnersPage();

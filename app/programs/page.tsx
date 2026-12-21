@@ -4,7 +4,7 @@ import Programs from "./Programs";
 import styles from "./Programs.module.css";
 import { getPublicPrograms } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const HEADLINE = "Find The Programme That Fits You";
 const SUPPORTING_COPY =

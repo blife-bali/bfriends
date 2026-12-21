@@ -5,7 +5,7 @@ import styles from "./page.module.css";
 import { getPageSeo } from "@/lib/cms";
 import { getAboutIntro, getAboutPillars } from "@/lib/supabase-content";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo("philosophy");

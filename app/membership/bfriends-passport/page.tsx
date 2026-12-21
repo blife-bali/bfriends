@@ -5,7 +5,7 @@ import PassportContent from "@/app/membership/bfriends-passport/PassportContent"
 import styles from "./BfriendsPassport.module.css";
 import { getPageSeo, getMembershipContent, resolvePageHeader, getPassportBenefits } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo("bfriends-passport");

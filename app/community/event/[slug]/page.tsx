@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getEventBySlug, getEvents } from "@/lib/cms";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 import EventCard from "@/components/EventCard/EventCard";
 import ShareBlock from "@/components/ShareBlock/ShareBlock";
 import styles from "./Article.module.css";

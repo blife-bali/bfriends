@@ -6,7 +6,7 @@ import SpaSessionsSection from "./SpaSessionsSection";
 import { getSpaPageData, getSpaSlugs } from "@/lib/spa";
 import styles from "./SpaCrossLinks.module.css";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const SPA_CROSS_LINKS: Record<string, { label: string; href: string }[]> = {
   spa: [

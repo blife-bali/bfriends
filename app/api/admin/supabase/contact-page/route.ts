@@ -8,6 +8,7 @@ import {
   replaceContactPlatforms,
 } from '@/lib/supabase-bfriends-tables';
 import type { MockContactHoursSection, MockContactPlatform } from '@/mock/contact';
+import { revalidateSite } from '@/lib/revalidate';
 
 function supabaseOrError() {
   const supabase = getSupabaseAdmin();
@@ -73,5 +74,6 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save contact lists' }, { status: 500 });
   }
 
+  revalidateSite();
   return NextResponse.json({ ...data, hours_sections, platforms });
 }

@@ -4,7 +4,7 @@ import Treatments from "./Treatments";
 import styles from "./Treatments.module.css";
 import { getTreatments, getTreatmentsPage } from "@/lib/supabase-content";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getTreatmentsPage();

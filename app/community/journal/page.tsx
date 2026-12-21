@@ -5,7 +5,7 @@ import NewsContent from "./NewsContent";
 import { getPageSeo, getNews, resolvePageHeader, getPublicPrograms } from "@/lib/cms";
 import { pickLatestJournalItem } from "@/lib/journal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo("blife-ecosystem-news");

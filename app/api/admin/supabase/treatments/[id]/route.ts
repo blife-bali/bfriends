@@ -9,6 +9,7 @@ import {
   type TreatmentRow,
 } from '@/lib/supabase-bfriends-tables';
 import type { TreatmentSpecGroup } from '@/mock/treatments';
+import { revalidateSite } from '@/lib/revalidate';
 
 function supabaseOrError() {
   const supabase = getSupabaseAdmin();
@@ -62,6 +63,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save specs' }, { status: 500 });
   }
 
+  revalidateSite();
   return NextResponse.json({
     ...data,
     spec_groups: specGroups,
@@ -79,5 +81,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { error } = await supabase.from('bfriends_treatments').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  revalidateSite();
   return NextResponse.json({ success: true });
 }
