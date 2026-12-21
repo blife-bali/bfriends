@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     await pool.execute(
       `INSERT INTO bfriends_site_settings (setting_key, setting_value)
        VALUES (?, ?)
-       ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+       ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value`,
       [setting_key, setting_value ?? '']
     );
 

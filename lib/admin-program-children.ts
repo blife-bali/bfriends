@@ -1,5 +1,4 @@
-import type { PoolConnection } from "mysql2/promise";
-import { asInsertResult, type DbRow } from "@/lib/db";
+import { asInsertResult, type DbRow, type PoolConnection } from "@/lib/db";
 
 export type SessionTypeInput = {
   title?: string;
