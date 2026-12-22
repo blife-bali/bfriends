@@ -31,6 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: seo.seo_title || "BFriends | Wellness Center in Kerobokan, Bali",
     description: seo.seo_description || "A precision-driven wellness ecosystem combining fitness, recovery, therapy, and beauty under one roof in Kerobokan, Bali. Opening 2026.",
+    // Same page as "/".
+    alternates: { canonical: "/" },
   };
 }
 

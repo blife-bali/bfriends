@@ -18,7 +18,7 @@ const libreBodoni = Libre_Bodoni({
 const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "BFriends";
 const siteDescription = process.env.NEXT_PUBLIC_SITE_DESCRIPTION || "A wellness journey that begins with becoming a friend to yourself. Join bfriends in Kerobokan, Bali. Gym, Spa, and Community. Opening 2026.";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bfriends.id";
-const ogImage = process.env.NEXT_PUBLIC_DEFAULT_OG_IMAGE || "/images/icons/logo-bfriends hor.png";
+const ogImage = process.env.NEXT_PUBLIC_DEFAULT_OG_IMAGE || "/images/icons/logo-bfriends-hor.webp";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `${siteName} | Kerobokan Wellness Center`,
     description: siteDescription,
-    url: siteUrl,
+    url: "./",
     siteName,
     images: [
       {
@@ -72,7 +72,8 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: siteUrl,
+    // Relative to the current page, so every page is its own canonical URL.
+    canonical: "./",
   },
 };
 
