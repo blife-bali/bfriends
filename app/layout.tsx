@@ -6,6 +6,7 @@ import AnalyticsProvider from "@/components/Analytics/AnalyticsProvider";
 import LenisProvider from "@/components/Lenis/LenisProvider";
 import { SoundProvider } from "@/contexts/SoundContext";
 import { getGoogleAnalyticsId } from "@/lib/gtag-server";
+import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const libreBodoni = Libre_Bodoni({
@@ -17,11 +18,9 @@ const libreBodoni = Libre_Bodoni({
 
 const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "BFriends";
 const siteDescription = process.env.NEXT_PUBLIC_SITE_DESCRIPTION || "A wellness journey that begins with becoming a friend to yourself. Join bfriends in Kerobokan, Bali. Gym, Spa, and Community. Opening 2026.";
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://bfriends.id";
-const ogImage = process.env.NEXT_PUBLIC_DEFAULT_OG_IMAGE || "/images/icons/logo-bfriends-hor.webp";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: `${siteName} | Kerobokan Wellness Center | Opening 2026`,
   description: siteDescription,
   keywords: [
@@ -44,7 +43,7 @@ export const metadata: Metadata = {
     siteName,
     images: [
       {
-        url: ogImage,
+        url: OG_IMAGE,
         width: 1200,
         height: 630,
         alt: `${siteName} Logo`,
@@ -57,7 +56,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${siteName} - Kerobokan Wellness Center`,
     description: siteDescription,
-    images: [ogImage],
+    images: [OG_IMAGE],
   },
   icons: {
     icon: "/images/icons/B-logo.webp",

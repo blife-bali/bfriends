@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next'
 import { type DbRow } from '@/lib/db';
 import { getProgramSlugs, getEvents, getNews } from '@/lib/cms'
 
-export const revalidate = 3600;
+import { SITE_URL } from '@/lib/site'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bfriends.id'
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
