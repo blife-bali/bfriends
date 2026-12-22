@@ -60,8 +60,8 @@ export const metadata: Metadata = {
     images: [ogImage],
   },
   icons: {
-    icon: "/images/icons/B-logo.png",
-    apple: "/images/icons/B-logo.png",
+    icon: "/images/icons/B-logo.webp",
+    apple: "/images/icons/B-logo.webp",
   },
   robots: {
     index: true,
